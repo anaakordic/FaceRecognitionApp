@@ -1,0 +1,6 @@
+flask
+opencv-python
+facenet-pytorch
+torch
+sqlalchemy
+redis
