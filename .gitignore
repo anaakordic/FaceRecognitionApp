@@ -4,6 +4,10 @@ __pycache__/
 
 *.log
 
+# Databases
+*.db
+
+
 .DS_Store
 Thumbs.db
 
