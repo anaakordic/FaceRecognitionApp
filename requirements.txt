@@ -5,4 +5,8 @@ facenet-pytorch
 torch
 sqlalchemy
 redis
-
+scipy
+Pillow
+matplotlib
+tensorflow==2.13.0
+keras==2.13.1
