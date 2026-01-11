@@ -1,14 +1,9 @@
-from sqlalchemy.orm import declarative_base, mapped_column
-from sqlalchemy import Integer, String, LargeBinary
-from database.db import engine
+from sqlalchemy import Column, Integer, String, LargeBinary
+from database.db import Base
 
-Base = declarative_base()
+class Employee(Base):
+    __tablename__ = "employees"
 
-class Person(Base):
-    __tablename__ = "persons"
-
-    id = mapped_column(Integer, primary_key=True)
-    name = mapped_column(String)
-    embedding = mapped_column(LargeBinary)
-
-Base.metadata.create_all(engine)
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    embedding = Column(LargeBinary, nullable=False)

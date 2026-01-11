@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="hr">
 <head>
+    <meta charset="UTF-8">
     <title>Face Recognition App</title>
 </head>
 <body>
-    <h1>Evidencija radnika</h1>
-    <form action="/upload" method="post" enctype="multipart/form-data">
-        <input type="file" name="image" accept="image/*" required>
-        <button type="submit">Upload Image</button>
+    <h1>Dobrodošli u sustav prepoznavanja radnika</h1>
+
+    <button onclick="window.location.href='/register'">Registracija</button>
+    <button onclick="window.location.href='/recognize'">Login</button>
 </body>
 </html>

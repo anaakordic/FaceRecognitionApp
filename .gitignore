@@ -1,15 +1,31 @@
+# Python virtual environment
 venv/
+env/
+
+# Python cache
 __pycache__/
 *.py[cod]
+*$py.class
 
+# SQLite database 
+*.db
+*.sqlite3
+employees.db
+
+
+# VSCode
+.vscode/
+
+# PyCharm
+.idea/
+
+# Logs
 *.log
 
-# Databases
-*.db
-
-
+# System files
 .DS_Store
 Thumbs.db
 
-.idea/
-.vscode/
+
+face_recognition/__pycache__/
+face_recognition/attributes.py   

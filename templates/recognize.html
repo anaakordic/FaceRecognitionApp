@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <title>Prepoznavanje radnika</title>
+</head>
+<body>
+    <h2>Prepoznavanje radnika</h2>
+
+    <video id="video" width="400" height="300" autoplay></video>
+    <canvas id="canvas" width="400" height="300" style="display:none;"></canvas>
+    <br><br>
+
+    <button onclick="captureAndRecognize()">Skeniraj lice</button>
+
+    <p id="status"></p>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const status = document.getElementById('status');
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream })
+            .catch(err => { status.innerText = "Ne mogu pristupiti kameri"; });
+
+        function captureAndRecognize() {
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = canvas.toDataURL('image/jpeg');
+
+            fetch("/api/recognize_face", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.recognized) {
+                    status.innerText = `Prepoznata osoba: ${data.name}`;
+                } else {
+                    status.innerText = data.message || "Osoba nije prepoznata";
+                }
+            })
+            .catch(err => {
+                status.innerText = "Greška prilikom prepoznavanja";
+            });
+        }
+    </script>
+</body>
+</html>
