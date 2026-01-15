@@ -1,36 +1,55 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import sessionmaker
+from database.models import Base, Employee
 
-Base = declarative_base()
 engine = create_engine("sqlite:///employees.db", echo=False)
 Session = sessionmaker(bind=engine)
 
 def init_db():
-    from database.models import Employee
     Base.metadata.create_all(engine)
 
 def save_person(name, embedding):
-    from database.models import Employee
     session = Session()
     try:
         emp = Employee(
             name=name,
-            embedding=embedding.tobytes()
+            embedding=embedding.tobytes(),
+            access_count=0
         )
         session.add(emp)
         session.commit()
-        print(f"[DB] Osoba '{name}' spremljena.")
     except Exception as e:
         session.rollback()
-        print(f"[DB ERROR] {e}")
         raise e
     finally:
         session.close()
 
-
 def get_all_people():
-    from database.models import Employee
     session = Session()
     people = session.query(Employee).all()
     session.close()
     return people
+
+def get_person_by_name(name):
+    from database.models import Employee
+    session = Session()
+    person = session.query(Employee).filter(Employee.name == name).first()
+    session.close()
+    return person
+
+def increment_access_count_by_name(name):
+    from database.models import Employee
+    session = Session()
+    try:
+        person = session.query(Employee).filter(Employee.name == name).first()
+        if person:
+            person.access_count += 1
+            session.commit()
+    except Exception as e:
+        session.rollback()
+        print(f"[DB ERROR] {e}")
+    finally:
+        session.close()
+
+
+

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <title>Moj učinak</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h2 { margin-bottom: 20px; }
+        p { font-size: 18px; }
+    </style>
+</head>
+<body>
+    <h2>Moj učinak u sustavu</h2>
+    <p id="name">Ime: </p>
+    <p id="access_count">Broj pristupa: </p>
+
+    <script>
+        async function loadMyStats() {
+            const response = await fetch("/api/mystats");
+            const data = await response.json();
+
+            if(data.error){
+                document.getElementById("name").innerText = data.error;
+                document.getElementById("access_count").innerText = "";
+            } else {
+                document.getElementById("name").innerText = `Ime: ${data.name}`;
+                document.getElementById("access_count").innerText = `Broj pristupa: ${data.access_count}`;
+            }
+        }
+
+        loadMyStats();
+    </script>
+</body>
+</html>

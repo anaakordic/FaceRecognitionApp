@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; cursor: pointer; }
+        tr:hover { background-color: #f9f9f9; }
+        input { padding: 5px; margin-bottom: 10px; width: 300px; }
+    </style>
+</head>
+<body>
+    <h2>Admin Panel - Pregled radnika</h2>
+    <input type="text" id="searchInput" placeholder="Pretraži po imenu..." onkeyup="filterTable()">
+    <table id="workersTable">
+        <thead>
+            <tr>
+                <th onclick="sortTable(0)">Ime</th>
+                <th onclick="sortTable(1)">Broj pristupa</th>
+            </tr>
+        </thead>
+        <tbody>
+            
+        </tbody>
+    </table>
+
+    <script>
+        async function loadWorkers() {
+            const response = await fetch("/api/admin/workers");
+            const data = await response.json();
+            
+            data.sort((a,b) => b.access_count - a.access_count);
+
+            const tbody = document.querySelector("#workersTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(worker => {
+                const row = document.createElement("tr");
+                row.innerHTML = `<td>${worker.name}</td><td>${worker.access_count}</td>`;
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterTable() {
+            const input = document.getElementById("searchInput");
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll("#workersTable tbody tr");
+            rows.forEach(row => {
+                const nameCell = row.cells[0].textContent.toLowerCase();
+                row.style.display = nameCell.includes(filter) ? "" : "none";
+            });
+        }
+
+        function sortTable(colIndex) {
+            const table = document.getElementById("workersTable");
+            const tbody = table.tBodies[0];
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+
+            const asc = table.dataset.sortDir !== "asc";
+            rows.sort((a, b) => {
+                const aVal = colIndex === 1 ? parseInt(a.cells[colIndex].textContent) : a.cells[colIndex].textContent.toLowerCase();
+                const bVal = colIndex === 1 ? parseInt(b.cells[colIndex].textContent) : b.cells[colIndex].textContent.toLowerCase();
+                return asc ? (aVal > bVal ? 1 : -1) : (aVal < bVal ? 1 : -1);
+            });
+
+            tbody.innerHTML = "";
+            rows.forEach(row => tbody.appendChild(row));
+            table.dataset.sortDir = asc ? "asc" : "desc";
+        }
+
+        loadWorkers();
+    </script>
+</body>
+</html>
