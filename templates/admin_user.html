@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <title>Pristupi korisnika</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<h2>Pristupi korisnika</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Vrijeme pristupa</th>
+        </tr>
+    </thead>
+    <tbody id="logTable"></tbody>
+</table>
+
+<br>
+<a href="/admin">Natrag</a>
+
+<script>
+async function loadLogs() {
+    const res = await fetch("/api/admin/user/{{ user_id }}/logs");
+    const data = await res.json();
+
+    const tbody = document.getElementById("logTable");
+    tbody.innerHTML = "";
+
+    data.forEach(ts => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${ts}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+loadLogs();
+</script>
+
+</body>
+</html>

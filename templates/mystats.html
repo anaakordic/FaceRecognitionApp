@@ -13,22 +13,40 @@
     <h2>Moj učinak u sustavu</h2>
     <p id="name">Ime: </p>
     <p id="access_count">Broj pristupa: </p>
+    <p id="last_seen">Zadnji pristup: </p>
+    <h3>Moji pristupi</h3>
+    <ul id="accessList"></ul>
+
+
+    <a href="/logout">Odjava</a>
+
 
     <script>
-        async function loadMyStats() {
-            const response = await fetch("/api/mystats");
-            const data = await response.json();
+    async function loadMyStats() {
+        const res = await fetch("/api/mystats/details");
+        const data = await res.json();
 
-            if(data.error){
-                document.getElementById("name").innerText = data.error;
-                document.getElementById("access_count").innerText = "";
-            } else {
-                document.getElementById("name").innerText = `Ime: ${data.name}`;
-                document.getElementById("access_count").innerText = `Broj pristupa: ${data.access_count}`;
-            }
+        if (data.error) {
+            document.body.innerHTML = data.error;
+            return;
         }
 
-        loadMyStats();
+        document.getElementById("name").innerText = "Ime: " + data.name;
+        document.getElementById("access_count").innerText =
+            "Ukupan broj pristupa: " + data.access_count;
+
+        const list = document.getElementById("accessList");
+        list.innerHTML = "";
+
+        data.history.forEach(ts => {
+            const li = document.createElement("li");
+            li.innerText = new Date(ts).toLocaleString();
+            list.appendChild(li);
+        });
+    }
+
+    loadMyStats();
     </script>
+
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="hr">
 <head>
     <meta charset="UTF-8">
-    <title>Admin Panel</title>
+    <title>Admin</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }
         table { border-collapse: collapse; width: 100%; margin-top: 10px; }
@@ -10,67 +10,87 @@
         th { background-color: #f2f2f2; cursor: pointer; }
         tr:hover { background-color: #f9f9f9; }
         input { padding: 5px; margin-bottom: 10px; width: 300px; }
+        a { margin-right: 10px; }
     </style>
 </head>
 <body>
-    <h2>Admin Panel - Pregled radnika</h2>
-    <input type="text" id="searchInput" placeholder="Pretraži po imenu..." onkeyup="filterTable()">
-    <table id="workersTable">
-        <thead>
-            <tr>
-                <th onclick="sortTable(0)">Ime</th>
-                <th onclick="sortTable(1)">Broj pristupa</th>
-            </tr>
-        </thead>
-        <tbody>
-            
-        </tbody>
-    </table>
 
-    <script>
-        async function loadWorkers() {
-            const response = await fetch("/api/admin/workers");
-            const data = await response.json();
-            
-            data.sort((a,b) => b.access_count - a.access_count);
+<h2>Pregled radnika</h2>
 
-            const tbody = document.querySelector("#workersTable tbody");
-            tbody.innerHTML = "";
-            data.forEach(worker => {
-                const row = document.createElement("tr");
-                row.innerHTML = `<td>${worker.name}</td><td>${worker.access_count}</td>`;
-                tbody.appendChild(row);
-            });
-        }
+<input type="text" id="searchInput" placeholder="Pretraži po imenu..." onkeyup="filterTable()">
 
-        function filterTable() {
-            const input = document.getElementById("searchInput");
-            const filter = input.value.toLowerCase();
-            const rows = document.querySelectorAll("#workersTable tbody tr");
-            rows.forEach(row => {
-                const nameCell = row.cells[0].textContent.toLowerCase();
-                row.style.display = nameCell.includes(filter) ? "" : "none";
-            });
-        }
+<table id="workersTable">
+    <thead>
+        <tr>
+            <th onclick="sortTable(0)">Ime</th>
+            <th onclick="sortTable(1)">Broj pristupa</th>
+            <th onclick="sortTable(2)">Zadnji pristup</th>
+            <th>Export</th>
+        </tr>
+    </thead>
+    <tbody>
+    </tbody>
+</table>
 
-        function sortTable(colIndex) {
-            const table = document.getElementById("workersTable");
-            const tbody = table.tBodies[0];
-            const rows = Array.from(tbody.querySelectorAll("tr"));
+<br>
+<a href="/logout">Odjava</a>
 
-            const asc = table.dataset.sortDir !== "asc";
-            rows.sort((a, b) => {
-                const aVal = colIndex === 1 ? parseInt(a.cells[colIndex].textContent) : a.cells[colIndex].textContent.toLowerCase();
-                const bVal = colIndex === 1 ? parseInt(b.cells[colIndex].textContent) : b.cells[colIndex].textContent.toLowerCase();
-                return asc ? (aVal > bVal ? 1 : -1) : (aVal < bVal ? 1 : -1);
-            });
+<script>
+async function loadWorkers() {
+    const response = await fetch("/api/admin/workers");
+    const data = await response.json();
 
-            tbody.innerHTML = "";
-            rows.forEach(row => tbody.appendChild(row));
-            table.dataset.sortDir = asc ? "asc" : "desc";
-        }
+    const tbody = document.querySelector("#workersTable tbody");
+    tbody.innerHTML = "";
 
-        loadWorkers();
-    </script>
+    data.forEach(worker => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>
+                <a href="/admin/user/${worker.id}">
+                    ${worker.name}
+                </a>
+            </td>
+            <td>${worker.access_count}</td>
+            <td>${worker.last_seen ?? "-"}</td>
+            <td>
+                <a href="/api/admin/user/${worker.id}/export">
+                    Excel
+                </a>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function filterTable() {
+    const input = document.getElementById("searchInput").value.toLowerCase();
+    const rows = document.querySelectorAll("#workersTable tbody tr");
+
+    rows.forEach(row => {
+        const name = row.children[0].innerText.toLowerCase();
+        row.style.display = name.includes(input) ? "" : "none";
+    });
+}
+
+function sortTable(colIndex) {
+    const tbody = document.querySelector("#workersTable tbody");
+    const rows = Array.from(tbody.rows);
+    const asc = tbody.dataset.sort !== "asc";
+    tbody.dataset.sort = asc ? "asc" : "desc";
+
+    rows.sort((a, b) => {
+        const A = a.cells[colIndex].innerText;
+        const B = b.cells[colIndex].innerText;
+        return asc ? A.localeCompare(B) : B.localeCompare(A);
+    });
+
+    tbody.innerHTML = "";
+    rows.forEach(r => tbody.appendChild(r));
+}
+
+loadWorkers();
+</script>
+
 </body>
 </html>

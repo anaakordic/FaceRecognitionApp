@@ -2,6 +2,8 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 import base64
 import cv2
 import numpy as np
+import pytz
+from datetime import timezone
 from face_recognition.detector import detect_faces
 from face_recognition.embedding import get_embedding
 from database.db import (
@@ -10,6 +12,7 @@ from database.db import (
     get_all_people,
     get_person_by_name,
     increment_access_count_by_name,
+    log_access,
 )
 
 SIMILARITY_THRESHOLD = 0.75
@@ -95,6 +98,12 @@ def admin_page():
 def my_stats_page():
     return render_template("mystats.html")
 
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
+
+
 @app.route("/api/register_face", methods=["POST"])
 def register_face():
     data = request.get_json()
@@ -157,9 +166,9 @@ def recognize_face_api():
 
     person = recognize_face_in_memory(embedding)
     if person:
-        increment_access_count_by_name(person.name)
+        employee_id = increment_access_count_by_name(person.name)
+        log_access(employee_id)
 
-        # Spremi u session
         session["user_name"] = person.name
         session["is_admin"] = person.is_admin
 
@@ -168,6 +177,7 @@ def recognize_face_api():
             "name": person.name,
             "redirect": "/admin" if person.is_admin else "/mystats"
         })
+
 
     return jsonify({"recognized": False, "error": "Lice nije prepoznato"})
 
@@ -181,11 +191,108 @@ def admin_get_workers():
     if not session.get("is_admin"):
         return jsonify({"error": "Zabranjen pristup"}), 403
 
+    local_tz = pytz.timezone("Europe/Zagreb")
     people = get_all_people()
-    return jsonify([
-        {"name": p.name, "access_count": p.access_count}
-        for p in people
-    ])
+    response = []
+
+    for p in people:
+        last_seen_local = None
+        if p.last_seen:
+            last_seen_local = (
+                p.last_seen
+                .replace(tzinfo=timezone.utc)
+                .astimezone(local_tz)
+                .strftime("%d.%m.%Y %H:%M:%S")
+            )
+
+        response.append({
+            "id": p.id,
+            "name": p.name,
+            "access_count": p.access_count,
+            "last_seen": last_seen_local
+        })
+
+    return jsonify(response)
+
+
+@app.route("/api/admin/user/<int:user_id>/export")
+def export_user_access(user_id):
+    if not session.get("is_admin"):
+        return jsonify({"error": "Zabranjen pristup"}), 403
+
+    from openpyxl import Workbook
+    from flask import send_file
+    import io
+    from database.db import Session
+    from database.models import AccessLog, Employee
+
+    db_session = Session()
+    logs = db_session.query(AccessLog)\
+        .filter(AccessLog.employee_id == user_id)\
+        .order_by(AccessLog.accessed_at.asc())\
+        .all()
+
+    user = db_session.query(Employee).get(user_id)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Pristupi"
+    ws.append(["Ime", "Vrijeme pristupa"])
+
+    for log in logs:
+        ws.append([user.name, log.accessed_at.strftime("%d.%m.%Y %H:%M:%S")])
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+
+    db_session.close()
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f"{user.name}_pristupi.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+@app.route("/admin/user/<int:user_id>")
+def admin_user_detail(user_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("index"))
+
+    return render_template("admin_user.html", user_id=user_id)
+
+
+@app.route("/api/admin/user/<int:user_id>/logs")
+def admin_user_logs(user_id):
+    if not session.get("is_admin"):
+        return jsonify({"error": "Zabranjen pristup"}), 403
+
+    from database.db import Session
+    from database.models import AccessLog
+    from datetime import timezone
+    import pytz
+
+    local_tz = pytz.timezone("Europe/Zagreb")
+    db = Session()
+
+    logs = db.query(AccessLog)\
+        .filter(AccessLog.employee_id == user_id)\
+        .order_by(AccessLog.accessed_at.desc())\
+        .all()
+
+    result = [
+        log.accessed_at
+        .replace(tzinfo=timezone.utc)
+        .astimezone(local_tz)
+        .strftime("%d.%m.%Y %H:%M:%S")
+        for log in logs
+    ]
+
+    db.close()
+    return jsonify(result)
+
+
 
 @app.route("/api/mystats", methods=["GET"])
 def my_stats_api():
@@ -193,15 +300,60 @@ def my_stats_api():
         return jsonify({"error": "Niste prepoznati u sustavu."}), 400
 
     name = session["user_name"]
+
+    from database.db import get_person_by_name
     person = get_person_by_name(name)
 
     if not person:
         return jsonify({"error": "Osoba nije pronađena u bazi."}), 404
 
+    # --- KONVERZIJA UTC -> lokalno ---
+    local_tz = pytz.timezone("Europe/Zagreb")
+
+    last_seen_local = None
+    if person.last_seen:
+        last_seen_local = (
+            person.last_seen
+            .replace(tzinfo=timezone.utc)
+            .astimezone(local_tz)
+            .strftime("%d.%m.%Y %H:%M:%S")
+        )
+
     return jsonify({
         "name": person.name,
-        "access_count": person.access_count
+        "access_count": person.access_count,
+        "last_seen": last_seen_local,
     })
+
+@app.route("/api/mystats/details", methods=["GET"])
+def my_access_history():
+    if "user_name" not in session:
+        return jsonify({"error": "Niste prijavljeni"}), 401
+
+    from database.db import get_person_by_name
+    from database.models import AccessLog
+    from database.db import Session
+
+    person = get_person_by_name(session["user_name"])
+    session_db = Session()
+
+    logs = session_db.query(AccessLog)\
+        .filter(AccessLog.employee_id == person.id)\
+        .order_by(AccessLog.accessed_at.desc())\
+        .all()
+
+    session_db.close()
+
+    return jsonify({
+        "name": person.name,
+        "access_count": person.access_count,
+        "history": [
+            log.accessed_at.isoformat()
+            for log in logs
+        ]
+    })
+
+
 
 if __name__ == "__main__":
     app.run(debug=True)

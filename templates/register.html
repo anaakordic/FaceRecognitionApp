@@ -23,7 +23,6 @@
         const canvas = document.getElementById('canvas');
         const status = document.getElementById('status');
 
-        // Pokreni kameru
         navigator.mediaDevices.getUserMedia({ video: true })
             .then(stream => { video.srcObject = stream })
             .catch(err => { status.innerText = "Ne mogu pristupiti kameri" });

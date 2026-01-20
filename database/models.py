@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Integer, String, LargeBinary, Boolean
 from sqlalchemy.orm import declarative_base
+from sqlalchemy import Column, Integer, String, Boolean, LargeBinary, DateTime
 
 Base = declarative_base()
 
@@ -7,7 +7,16 @@ class Employee(Base):
     __tablename__ = "employees"
 
     id = Column(Integer, primary_key=True)
-    name = Column(String, nullable=False)
+    name = Column(String, unique=True, nullable=False)
     embedding = Column(LargeBinary, nullable=False)
-    access_count = Column(Integer, default=0, nullable=False)
+    access_count = Column(Integer, default=0)
     is_admin = Column(Boolean, default=False)
+    last_seen = Column(DateTime, default=None)
+
+class AccessLog(Base):
+    __tablename__ = "access_log"
+
+    id = Column(Integer, primary_key=True)
+    employee_id = Column(Integer, nullable=False)
+    accessed_at = Column(DateTime, nullable=False)
+
