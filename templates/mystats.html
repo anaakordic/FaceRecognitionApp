@@ -5,48 +5,56 @@
     <title>Moj učinak</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }
-        h2 { margin-bottom: 20px; }
         p { font-size: 18px; }
     </style>
 </head>
 <body>
-    <h2>Moj učinak u sustavu</h2>
-    <p id="name">Ime: </p>
-    <p id="access_count">Broj pristupa: </p>
-    <p id="last_seen">Zadnji pristup: </p>
-    <h3>Moji pristupi</h3>
-    <ul id="accessList"></ul>
 
+<h2>Moj učinak u sustavu</h2>
 
-    <a href="/logout">Odjava</a>
+<p id="name"></p>
+<p id="access_count"></p>
+<p id="last_seen"></p>
 
+<h3>Moji pristupi</h3>
+<ul id="accessList"></ul>
+<a href="/myprofile">Uredi profil</a>
+<a href="/logout">Odjava</a>
 
-    <script>
-    async function loadMyStats() {
-        const res = await fetch("/api/mystats/details");
-        const data = await res.json();
+<script>
+async function loadMyStats() {
+    const statsRes = await fetch("/api/mystats");
+    const stats = await statsRes.json();
 
-        if (data.error) {
-            document.body.innerHTML = data.error;
-            return;
-        }
-
-        document.getElementById("name").innerText = "Ime: " + data.name;
-        document.getElementById("access_count").innerText =
-            "Ukupan broj pristupa: " + data.access_count;
-
-        const list = document.getElementById("accessList");
-        list.innerHTML = "";
-
-        data.history.forEach(ts => {
-            const li = document.createElement("li");
-            li.innerText = new Date(ts).toLocaleString();
-            list.appendChild(li);
-        });
+    if (stats.error) {
+        document.body.innerText = stats.error;
+        return;
     }
 
-    loadMyStats();
-    </script>
+    document.getElementById("name").innerText =
+        `Ime: ${stats.first_name} ${stats.last_name}`;
+
+    document.getElementById("access_count").innerText =
+        `Ukupan broj pristupa: ${stats.access_count}`;
+
+    document.getElementById("last_seen").innerText =
+        `Zadnji pristup: ${stats.last_seen ?? "-"}`;
+
+    const historyRes = await fetch("/api/mystats/details");
+    const historyData = await historyRes.json();
+
+    const list = document.getElementById("accessList");
+    list.innerHTML = "";
+
+    historyData.history.forEach(ts => {
+        const li = document.createElement("li");
+        li.innerText = ts; 
+        list.appendChild(li);
+    });
+}
+
+loadMyStats();
+</script>
 
 </body>
 </html>

@@ -1,24 +1,14 @@
-<form id="detailsForm">
+<form method="POST">
     <input name="first_name" placeholder="Ime" required>
     <input name="last_name" placeholder="Prezime" required>
-    <input name="email" type="email" required>
-    <input name="birth_date" type="date" required>
+    <input name="age" type="number" placeholder="Dob">
+    
+    <select name="gender">
+        <option>Žensko</option>
+        <option>Muško</option>
+    </select>
 
-    <button type="submit">Spremi</button>
+    <input name="race" placeholder="Rasa">
+    
+    <button type="submit">Spremi podatke</button>
 </form>
-
-<script>
-document.getElementById("detailsForm").onsubmit = async e => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target));
-
-    const res = await fetch("/api/register/details", {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify(data)
-    });
-
-    const json = await res.json();
-    window.location.href = json.redirect;
-}
-</script>

@@ -10,7 +10,11 @@ model = InceptionResnetV1(pretrained='vggface2').eval().to(device)
 def get_embedding(frame):
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     face = mtcnn(rgb)
+
     if face is None:
         return None
-    embedding = model(face.unsqueeze(0).to(device)).detach().cpu().numpy()
-    return embedding.flatten().astype(np.float16)  # float16 radi manje memorije
+
+    embedding = model(face.unsqueeze(0).to(device))
+    embedding = embedding.detach().cpu().numpy().flatten()
+
+    return embedding.astype(np.float32)

@@ -10,7 +10,8 @@
         th { background-color: #f2f2f2; cursor: pointer; }
         tr:hover { background-color: #f9f9f9; }
         input { padding: 5px; margin-bottom: 10px; width: 300px; }
-        a { margin-right: 10px; }
+        a, button { margin-right: 10px; }
+        button { cursor: pointer; padding: 4px 8px; }
     </style>
 </head>
 <body>
@@ -19,13 +20,13 @@
 
 <input type="text" id="searchInput" placeholder="Pretraži po imenu..." onkeyup="filterTable()">
 
-<table id="workersTable">
+<table id="workersTable" data-sort-dir="asc">
     <thead>
         <tr>
             <th onclick="sortTable(0)">Ime</th>
             <th onclick="sortTable(1)">Broj pristupa</th>
             <th onclick="sortTable(2)">Zadnji pristup</th>
-            <th>Export</th>
+            <th>Akcije</th>
         </tr>
     </thead>
     <tbody>
@@ -45,48 +46,86 @@ async function loadWorkers() {
 
     data.forEach(worker => {
         const row = document.createElement("tr");
+
         row.innerHTML = `
             <td>
                 <a href="/admin/user/${worker.id}">
-                    ${worker.name}
+                    ${worker.first_name} ${worker.last_name}
                 </a>
             </td>
             <td>${worker.access_count}</td>
             <td>${worker.last_seen ?? "-"}</td>
             <td>
-                <a href="/api/admin/user/${worker.id}/export">
-                    Excel
-                </a>
+                <a href="/api/admin/user/${worker.id}/export">Excel</a>
+                <button onclick="deleteUser(${worker.id})">Obriši</button>
             </td>
         `;
+
         tbody.appendChild(row);
     });
 }
 
-function filterTable() {
-    const input = document.getElementById("searchInput").value.toLowerCase();
-    const rows = document.querySelectorAll("#workersTable tbody tr");
+async function deleteUser(userId) {
+    if (!confirm("Jeste li sigurni da želite obrisati ovog korisnika?")) return;
 
-    rows.forEach(row => {
-        const name = row.children[0].innerText.toLowerCase();
-        row.style.display = name.includes(input) ? "" : "none";
-    });
+    try {
+        const res = await fetch(`/api/admin/user/${userId}/delete`, { method: "POST" });
+        const data = await res.json();
+        if (data.success) {
+            alert("Korisnik obrisan!");
+            loadWorkers(); 
+        } else {
+            alert("Greška: " + data.error);
+        }
+    } catch (err) {
+        alert("Greška pri brisanju korisnika.");
+        console.error(err);
+    }
 }
 
-function sortTable(colIndex) {
-    const tbody = document.querySelector("#workersTable tbody");
+function sortTable(n) {
+    const table = document.getElementById("workersTable");
+    const tbody = table.tBodies[0];
     const rows = Array.from(tbody.rows);
-    const asc = tbody.dataset.sort !== "asc";
-    tbody.dataset.sort = asc ? "asc" : "desc";
 
-    rows.sort((a, b) => {
-        const A = a.cells[colIndex].innerText;
-        const B = b.cells[colIndex].innerText;
-        return asc ? A.localeCompare(B) : B.localeCompare(A);
+    let dir = table.getAttribute("data-sort-dir") || "asc";
+    let newDir = dir === "asc" ? "desc" : "asc";
+    table.setAttribute("data-sort-dir", newDir);
+
+    rows.sort((rowA, rowB) => {
+        let a = rowA.cells[n].innerText.trim();
+        let b = rowB.cells[n].innerText.trim();
+
+        if (n === 1) { 
+            a = parseInt(a) || 0;
+            b = parseInt(b) || 0;
+        } else if (n === 2) { 
+            a = new Date(a) || new Date(0);
+            b = new Date(b) || new Date(0);
+        } else { 
+            a = a.toLowerCase();
+            b = b.toLowerCase();
+        }
+
+        if (a > b) return newDir === "asc" ? 1 : -1;
+        if (a < b) return newDir === "asc" ? -1 : 1;
+        return 0;
     });
 
-    tbody.innerHTML = "";
-    rows.forEach(r => tbody.appendChild(r));
+    rows.forEach(row => tbody.appendChild(row));
+}
+
+
+function filterTable() {
+    const input = document.getElementById("searchInput");
+    const filter = input.value.toLowerCase();
+    const table = document.getElementById("workersTable");
+    const trs = table.tBodies[0].rows;
+
+    for (let i = 0; i < trs.length; i++) {
+        const td = trs[i].cells[0];
+        trs[i].style.display = td.textContent.toLowerCase().includes(filter) ? "" : "none";
+    }
 }
 
 loadWorkers();

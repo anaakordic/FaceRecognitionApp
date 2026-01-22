@@ -7,11 +7,19 @@ class Employee(Base):
     __tablename__ = "employees"
 
     id = Column(Integer, primary_key=True)
-    name = Column(String, unique=True, nullable=False)
+
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    age = Column(Integer)
+    gender = Column(String)
+    race = Column(String)
+
     embedding = Column(LargeBinary, nullable=False)
+
     access_count = Column(Integer, default=0)
     is_admin = Column(Boolean, default=False)
     last_seen = Column(DateTime, default=None)
+
 
 class AccessLog(Base):
     __tablename__ = "access_log"

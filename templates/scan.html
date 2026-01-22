@@ -1,0 +1,37 @@
+<video id="video" width="400" height="300" autoplay></video>
+<canvas id="canvas" width="400" height="300" style="display:none;"></canvas>
+<button onclick="scan()">Skeniraj lice</button>
+<p id="status"></p>
+
+<script>
+const video = document.getElementById('video');
+const status = document.getElementById('status');
+navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => { video.srcObject = stream; })
+    .catch(err => { status.innerText = "Ne mogu pristupiti kameri"; });
+
+function scan() {
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const imageData = canvas.toDataURL("image/jpeg");
+
+    fetch("/api/scan_face", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: imageData })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            status.innerText = d.error;
+            return;
+        }
+        window.location.href = d.redirect;
+    })
+    .catch(err => {
+        status.innerText = "Greška kod slanja slike";
+    });
+}
+</script>
