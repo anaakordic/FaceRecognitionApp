@@ -1,15 +1,44 @@
-<!DOCTYPE html>
-<html lang="hr">
-<head>
-    <meta charset="UTF-8">
-    <title>Face Recognition App</title>
-</head>
-<body>
-    <h1>Dobrodošli u sustav prepoznavanja radnika</h1>
+<!doctype html>
+<html lang="hr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face Recognition App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet">
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Source Sans 3', sans-serif;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-neutral-100 text-neutral-800">
+  <div class="h-full w-full flex flex-col">
 
-    <button onclick="location.href='/scan'">
-        Login / Register
-    </button>
+   <header class="border-b border-neutral-200 bg-white px-6 py-4">
+    <div class="flex items-center gap-3">
+     <svg width="28" height="28" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-neutral-600"><circle cx="12" cy="8" r="4" /> <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+     </svg><span class="text-lg font-semibold text-neutral-700">Evidencija korisnika</span>
+    </div>
+   </header>
+   
+   <main class="flex-1 flex items-center justify-center px-6">
+    <div class="text-center max-w-md">
+     <div class="mb-8">
+      <div class="w-40 h-40 mx-auto mb-6 bg-neutral-200 rounded-full flex items-center justify-center"> 
+        <img src="{{ url_for('static', filename='face-recognition.jpg') }}" alt="Prepoznavanje lica" 
+        class="w-30 h-30 object-cover rounded-full " /> </div>
+      <h1 class="text-2xl font-semibold text-neutral-800 mb-2">Sustav prepoznavanja korisnika</h1>
+      <p class="text-neutral-500">Prijavite se skeniranjem lica</p>
+     </div><button onclick="location.href='/scan'" class="w-full bg-neutral-800 text-white py-3 px-6 rounded-lg font-medium hover:bg-neutral-700 transition-colors"> Prijava / Registracija </button>
+    </div>
+   </main>
 
-
-</body>
+   <footer class="border-t border-neutral-200 bg-white px-6 py-3 text-center">
+    <p class="text-sm text-neutral-400">Face Recognition App • Evidencija pristupa</p>
+   </footer>
+  </div>
+</html>

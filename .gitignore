@@ -10,7 +10,7 @@ __pycache__/
 # SQLite database 
 *.db
 *.sqlite3
-employees.db
+members.db
 
 
 # VSCode
@@ -28,4 +28,3 @@ Thumbs.db
 
 
 face_recognition/__pycache__/
-face_recognition/attributes.py   

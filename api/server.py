@@ -9,15 +9,19 @@ from flask import send_file
 import io
 from uuid import uuid4
 from database.db import Session
-from database.models import AccessLog, Employee
+from database.models import AccessLog, Member
+import re
 from database.db import (
     save_person,
     init_db,
+    init_roles,  
     get_all_people,
     get_person_by_id,
     increment_access_count,
     log_access,
 )
+
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 app = Flask(
     __name__,
@@ -29,6 +33,7 @@ app = Flask(
 app.secret_key = "dev-secret-key-change-me"
 
 init_db()
+init_roles()  
 load_embeddings()
 
 pending_embeddings = {}
@@ -43,19 +48,23 @@ def scan_page():
 
 @app.route("/admin")
 def admin_page():
-    if not session.get("is_admin"):
+    if "user_id" not in session:
+        return redirect(url_for("index"))
+
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
         return redirect(url_for("my_stats_page"))
-    return render_template("admin.html")
+    return render_template("admin.html", current_user_id=session["user_id"])
 
 @app.route("/mystats")
 def my_stats_page():
-    return render_template("mystats.html")
+    return_to_admin = request.args.get("return_to_admin", default=False, type=bool)
+    return render_template("mystats.html", return_to_admin=return_to_admin)
 
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("index"))
-
 
 @app.route("/api/scan_face", methods=["POST"])
 def scan_face():
@@ -71,19 +80,21 @@ def scan_face():
 
     embedding = get_embedding(frame)
     if embedding is None:
-        return jsonify({"error": "Lice nije detektirano. Pokušajte ponovno frontalno."}), 400
+        return jsonify({"error": "Lice nije detektirano. Pokušajte ponovno."}), 400
 
     person = recognize_face(embedding)
     if person:
         session["user_id"] = person.id
-        session["is_admin"] = person.is_admin
+        session["user_name"] = person.first_name
+        session["role"] = person.role.name if person.role else "user"
 
         increment_access_count(person.id)
         log_access(person.id)
 
         return jsonify({
             "recognized": True,
-            "redirect": "/admin" if person.is_admin else "/mystats"
+            "redirect": "/admin" if person.role and person.role.name == "admin" else "/mystats"
+
         })
 
     temp_id = str(uuid4())
@@ -101,41 +112,51 @@ def register_details():
     if not temp_id or temp_id not in pending_embeddings:
         return redirect(url_for("index"))
 
+    error_msg = None 
+
     if request.method == "POST":
         data = request.form
         embedding = pending_embeddings.pop(temp_id, None)
+        email = data.get("email", "").strip()
         if embedding is None:
             return redirect(url_for("index"))
-
-        person = save_person(
+        if not EMAIL_REGEX.match(email):
+            error_msg = "Email adresa nije valjana"
+            return render_template("register_details.html", error_msg=error_msg)
+        try:
+            person = save_person(
             first_name=data.get("first_name", "").strip(),
             last_name=data.get("last_name", "").strip(),
-            age=int(data.get("age", 0)),
-            gender=data.get("gender", ""),
-            race=data.get("race", ""),
-            embedding=embedding
+            email=data.get("email", "").strip(),
+            embedding=embedding,
+            role_id=2  
         )
-        
-        increment_access_count(person.id)
-        log_access(person.id)
+            increment_access_count(person.id)
+            log_access(person.id)
 
-        load_embeddings()
+            load_embeddings()
 
-        session.pop("pending_embedding_id", None)
-        session["user_id"] = person.id
-        session["is_admin"] = person.is_admin
-        session["user_name"] = person.first_name
+            session.pop("pending_embedding_id", None)
+            session["user_id"] = person.id
+            session["user_name"] = person.first_name
+            session["role"] = person.role.name if person.role else "user"
 
+            return redirect(url_for("my_stats_page"))
+
+        except ValueError as e:
+            error_msg = str(e)
+
+    return render_template("register_details.html", error_msg=error_msg)
+
+
+@app.route("/api/admin/members", methods=["GET"])
+def admin_get_members():
+    if "user_id" not in session:
+        return redirect(url_for("index"))
+
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
         return redirect(url_for("my_stats_page"))
-
-    return render_template("register_details.html")
-
-
-
-@app.route("/api/admin/workers", methods=["GET"])
-def admin_get_workers():
-    if not session.get("is_admin"):
-        return jsonify({"error": "Zabranjen pristup"}), 403
 
     local_tz = pytz.timezone("Europe/Zagreb")
     people = get_all_people()
@@ -164,18 +185,21 @@ def admin_get_workers():
 
 @app.route("/api/admin/user/<int:user_id>/export")
 def export_user_access(user_id):
-    if not session.get("is_admin"):
-        return jsonify({"error": "Zabranjen pristup"}), 403
+    if "user_id" not in session:
+        return redirect(url_for("index"))
+
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
+        return redirect(url_for("my_stats_page"))
 
 
     db_session = Session()
     logs = db_session.query(AccessLog)\
-        .filter(AccessLog.employee_id == user_id)\
+        .filter(AccessLog.member_id == user_id)\
         .order_by(AccessLog.accessed_at.asc())\
         .all()
 
-    user = db_session.query(Employee).get(user_id)
-
+    user = db_session.query(Member).get(user_id)
     wb = Workbook()
     ws = wb.active
     ws.title = "Pristupi"
@@ -203,22 +227,40 @@ def export_user_access(user_id):
 
 @app.route("/admin/user/<int:user_id>")
 def admin_user_detail(user_id):
-    if not session.get("is_admin"):
+    if "user_id" not in session:
         return redirect(url_for("index"))
 
-    return render_template("admin_user.html", user_id=user_id)
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
+        return redirect(url_for("my_stats_page"))
 
+    person = get_person_by_id(user_id)
+    if not person:
+        return redirect(url_for("admin"))  
+    
+    return render_template(
+        "admin_user.html",
+        user_id=person.id,
+        first_name=person.first_name,
+        last_name=person.last_name,
+        email=person.email
+    )
 
 @app.route("/api/admin/user/<int:user_id>/logs")
 def admin_user_logs(user_id):
-    if not session.get("is_admin"):
-        return jsonify({"error": "Zabranjen pristup"}), 403
+    if "user_id" not in session:
+        return redirect(url_for("index"))
+
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
+        return redirect(url_for("my_stats_page"))
+
 
     local_tz = pytz.timezone("Europe/Zagreb")
     db = Session()
 
     logs = db.query(AccessLog)\
-        .filter(AccessLog.employee_id == user_id)\
+        .filter(AccessLog.member_id == user_id)\
         .order_by(AccessLog.accessed_at.desc())\
         .all()
 
@@ -235,18 +277,20 @@ def admin_user_logs(user_id):
 
 @app.route("/api/admin/user/<int:user_id>/delete", methods=["POST"])
 def admin_delete_user(user_id):
-    if not session.get("is_admin"):
-        return jsonify({"error": "Zabranjen pristup"}), 403
+    if "user_id" not in session:
+        return redirect(url_for("index"))
 
+    person = get_person_by_id(session["user_id"])
+    if not person or (not person.role or person.role.name != "admin"):
+        return redirect(url_for("my_stats_page"))
 
     db_session = Session()
     try:
-        user = db_session.query(Employee).get(user_id)
+        user = db_session.query(Member).get(user_id)
         if not user:
             return jsonify({"error": "Korisnik ne postoji"}), 404
 
-        db_session.query(AccessLog).filter(AccessLog.employee_id == user_id).delete()
-
+        db_session.query(AccessLog).filter(AccessLog.member_id == user_id).delete()
         db_session.delete(user)
         db_session.commit()
         return jsonify({"success": True})
@@ -279,13 +323,10 @@ def my_stats_api():
     return jsonify({
         "first_name": person.first_name,
         "last_name": person.last_name,
-        "age": person.age,
-        "gender": person.gender,
-        "race": person.race,
+        "email": person.email,
         "access_count": person.access_count,
         "last_seen": last_seen_local
     })
-
 
 @app.route("/api/mystats/details", methods=["GET"])
 def my_access_history():
@@ -297,7 +338,7 @@ def my_access_history():
     db = Session()
 
     logs = db.query(AccessLog)\
-        .filter(AccessLog.employee_id == session["user_id"])\
+        .filter(AccessLog.member_id == session["user_id"])\
         .order_by(AccessLog.accessed_at.desc())\
         .all()
 
@@ -312,7 +353,6 @@ def my_access_history():
         ]
     })
 
-
 @app.route("/myprofile", methods=["GET", "POST"])
 def my_profile():
     if "user_id" not in session:
@@ -322,27 +362,36 @@ def my_profile():
     if not person:
         return redirect(url_for("index"))
 
+    return_to_admin = request.args.get("return_to_admin", default="0") == "1"
+
     if request.method == "POST":
         data = request.form
         session_db = Session()
         try:
             person.first_name = data["first_name"]
             person.last_name = data["last_name"]
-            person.age = int(data["age"])
-            person.gender = data["gender"]
-            person.race = data["race"]
+            email = data["email"].strip()
+
+            if not EMAIL_REGEX.match(email):
+                return "Neispravna email adresa", 400
+
+            person.email = email
+
             session_db.add(person)
             session_db.commit()
-            session["user_name"] = person.first_name  
+            session["user_name"] = person.first_name
         except Exception as e:
             session_db.rollback()
             return f"Greška: {e}", 500
         finally:
             session_db.close()
 
-        return redirect(url_for("my_stats_page"))
+        if data.get("return_to_admin") == "1":
+            return redirect("/mystats?return_to_admin=1")
+        else:
+            return redirect(url_for("my_stats_page"))
 
-    return render_template("myprofile.html", person=person)
+    return render_template("myprofile.html", person=person, return_to_admin=return_to_admin)
 
 
 if __name__ == "__main__":

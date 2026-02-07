@@ -1,48 +1,127 @@
-<!DOCTYPE html>
-<html lang="hr">
+<!doctype html>
+<html lang="hr" class="h-full">
 <head>
-    <meta charset="UTF-8">
-    <title>Pristupi korisnika</title>
-    <style>
-        body { font-family: Arial; margin: 20px; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #ddd; padding: 8px; }
-        th { background: #f2f2f2; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pristupi korisnika</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Source Sans 3', sans-serif;
+    }
+  </style>
+  <style>
+    @view-transition {
+      navigation: auto;
+    }
+  </style>
 </head>
-<body>
 
-<h2>Pristupi korisnika</h2>
+<body class="h-full bg-neutral-100 text-neutral-800">
+  <div class="h-full w-full flex flex-col">
+    <header class="border-b border-neutral-200 bg-white px-6 py-4">
+      <div class="flex items-center gap-3">
+        <button onclick="location.href='/admin'" class="text-neutral-500 hover:text-neutral-700">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="text-lg font-semibold text-neutral-700">Pristupi korisnika</span>
+      </div>
+    </header>
+    <main class="flex-1 overflow-auto px-6 py-8">
+      <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-lg border border-neutral-200 p-6 mb-6">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-full bg-neutral-200 flex items-center justify-center">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                class="text-neutral-500">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+              </svg>
+            </div>
+            <div>
+              <h2 id="user-name" class="text-xl font-semibold text-neutral-800 mb-1">{{ first_name }} {{ last_name }}
+              </h2>
+              <p id="accessCount" class="text-sm text-neutral-500">-</p>
+              <p id="email" class="text-sm text-neutral-500">{{ email }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+          <div class="px-6 py-4 border-b border-neutral-200">
+            <h3 class="text-lg font-semibold text-neutral-800">Povijest pristupa</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-neutral-50 border-b border-neutral-200">
+                <tr>
+                  <th class="px-6 py-3 text-left text-sm font-semibold text-neutral-700">
+                    <div class="flex items-center gap-2">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        class="text-neutral-400">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg> Vrijeme pristupa
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="logTable" class="divide-y divide-neutral-200">
+                <tr>
+                  <td class="px-6 py-8 text-center text-neutral-400">Učitavam... </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    async function loadLogs() {
+      try {
+        const res = await fetch("/api/admin/user/{{ user_id }}/logs");
+        const data = await res.json();
 
-<table>
-    <thead>
-        <tr>
-            <th>Vrijeme pristupa</th>
-        </tr>
-    </thead>
-    <tbody id="logTable"></tbody>
-</table>
+        const tbody = document.getElementById("logTable");
+        tbody.innerHTML = "";
 
-<br>
-<a href="/admin">Natrag</a>
+        if (!Array.isArray(data) || data.length === 0) {
+          tbody.innerHTML =
+            '<tr><td class="px-6 py-8 text-center text-neutral-400">Nema zabilježenih pristupa</td></tr>';
+        } else {
+          data.forEach(ts => {
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-neutral-50 transition-colors";
+            tr.innerHTML = `
+            <td class="px-6 py-4 text-neutral-700 flex items-center gap-3">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-neutral-400">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              ${ts}
+            </td>
+          `;
+            tbody.appendChild(tr);
+          });
+        }
 
-<script>
-async function loadLogs() {
-    const res = await fetch("/api/admin/user/{{ user_id }}/logs");
-    const data = await res.json();
+        document.getElementById("accessCount").textContent =
+          `Ukupno pristupa: ${Array.isArray(data) ? data.length : 0}`;
 
-    const tbody = document.getElementById("logTable");
-    tbody.innerHTML = "";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("logTable").innerHTML =
+          '<tr><td class="px-6 py-8 text-center text-red-500">Greška pri učitavanju pristupa</td></tr>';
+      }
+    }
 
-    data.forEach(ts => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${ts}</td>`;
-        tbody.appendChild(tr);
-    });
-}
-
-loadLogs();
-</script>
+    loadLogs();
+  </script>
 
 </body>
+
 </html>

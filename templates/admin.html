@@ -1,135 +1,218 @@
-<!DOCTYPE html>
-<html lang="hr">
-<head>
-    <meta charset="UTF-8">
-    <title>Admin</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #f2f2f2; cursor: pointer; }
-        tr:hover { background-color: #f9f9f9; }
-        input { padding: 5px; margin-bottom: 10px; width: 300px; }
-        a, button { margin-right: 10px; }
-        button { cursor: pointer; padding: 4px 8px; }
+<!doctype html>
+<html lang="hr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet">
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Source Sans 3', sans-serif;
+        }
     </style>
-</head>
-<body>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-neutral-100 text-neutral-800" data-current-user="{{ current_user_id }}">
+  <div class="h-full w-full flex flex-col">
+    
+   <header class="border-b border-neutral-200 bg-white px-6 py-4">
+    <div class="flex items-center justify-between">
+     <div class="flex items-center gap-3">
+      <svg width="28" height="28" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-neutral-600"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M23 21v-2a4 4 0 00-3-3.87" /> <path d="M16 3.13a4 4 0 010 7.75" />
+      </svg><span class="text-lg font-semibold text-neutral-700">Admin Panel</span>
+     </div><a href="/logout" class="text-neutral-500 hover:text-neutral-700">
+      <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" /> <polyline points="16 17 21 12 16 7" /> <line x1="21" y1="12" x2="9" y2="12" />
+      </svg></a>
+    </div>
+   </header>
+   
+   <main class="flex-1 overflow-auto px-6 py-8">
+    <div class="max-w-6xl mx-auto">
+       
+     <div class="bg-white rounded-lg border border-neutral-200 p-4 mb-6">
+      <div class="relative">
+       <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400"><circle cx="11" cy="11" r="8" /> <path d="M21 21l-4.35-4.35" />
+       </svg><input type="text" id="searchInput" placeholder="Pretraži po imenu... " onkeyup="filterTable()" class="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-800 focus:border-transparent">
+      </div>
+     </div>
 
-<h2>Pregled radnika</h2>
+     <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+      <div class="overflow-x-auto">
+       <table id="membersTable" data-sort-dir="asc" class="w-full">
+        <thead class="bg-neutral-50 border-b border-neutral-200">
+         <tr>
+          <th onclick="sortTable(0)" class="px-6 py-3 text-left text-sm font-semibold text-neutral-700 cursor-pointer hover:bg-neutral-100 transition-colors">
+           <div class="flex items-center gap-2">
+            Ime 
+            <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-neutral-400"><polyline points="6 9 12 15 18 9" />
+            </svg>
+           </div></th>
+          <th onclick="sortTable(1)" class="px-6 py-3 text-left text-sm font-semibold text-neutral-700 cursor-pointer hover:bg-neutral-100 transition-colors">
+           <div class="flex items-center gap-2">
+            Broj pristupa 
+            <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-neutral-400"><polyline points="6 9 12 15 18 9" />
+            </svg>
+           </div></th>
+          <th onclick="sortTable(2)" class="px-6 py-3 text-left text-sm font-semibold text-neutral-700 cursor-pointer hover:bg-neutral-100 transition-colors">
+           <div class="flex items-center gap-2">
+            Zadnji pristup 
+            <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-neutral-400"><polyline points="6 9 12 15 18 9" />
+            </svg>
+           </div></th>
+          <th class="px-6 py-3 text-left text-sm font-semibold text-neutral-700">Akcije</th>
+         </tr>
+        </thead>
+        <tbody id="membersTableBody" class="divide-y divide-neutral-200">
+            
+         <tr>
+          <td colspan="4" class="px-6 py-8 text-center text-neutral-400">Učitavam... </td>
+         </tr>
+         
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+   </main>
+  </div>
+  
+  <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+   <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+    <h3 class="text-lg font-semibold text-neutral-800 mb-2">Potvrda brisanja</h3>
+    <p class="text-neutral-600 mb-6">Jeste li sigurni da želite obrisati ovog korisnika?</p>
+    <div class="flex gap-3"><button onclick="confirmDelete()" class="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-red-700 transition-colors"> Obriši </button> <button onclick="closeDeleteModal()" class="flex-1 bg-neutral-200 text-neutral-700 py-2 px-4 rounded-lg font-medium hover:bg-neutral-300 transition-colors"> Odustani </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const currentUserId = parseInt(document.body.dataset.currentUser);  
+    let userToDelete = null;
 
-<input type="text" id="searchInput" placeholder="Pretraži po imenu..." onkeyup="filterTable()">
+    async function loadMembers() {
+        try {
+            const response = await fetch("/api/admin/members");
+            const data = await response.json();
 
-<table id="workersTable" data-sort-dir="asc">
-    <thead>
-        <tr>
-            <th onclick="sortTable(0)">Ime</th>
-            <th onclick="sortTable(1)">Broj pristupa</th>
-            <th onclick="sortTable(2)">Zadnji pristup</th>
-            <th>Akcije</th>
-        </tr>
-    </thead>
-    <tbody>
-    </tbody>
-</table>
+            const tbody = document.getElementById("membersTableBody");
+            tbody.innerHTML = "";
 
-<br>
-<a href="/logout">Odjava</a>
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-8 text-center text-neutral-400">Nema registriranih korisnika</td></tr>';
+                return;
+            }
 
-<script>
-async function loadWorkers() {
-    const response = await fetch("/api/admin/workers");
-    const data = await response.json();
+            data.forEach(member => {
+                const row = document.createElement("tr");
+                row.className = "hover:bg-neutral-50 transition-colors";
 
-    const tbody = document.querySelector("#workersTable tbody");
-    tbody.innerHTML = "";
+            
+                const profileLink = member.id === currentUserId 
+                    ? "/mystats?return_to_admin=1" 
+                    : `/admin/user/${member.id}`;
 
-    data.forEach(worker => {
-        const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <a href="${profileLink}" class="text-neutral-800 hover:text-neutral-600 font-medium">
+                            ${member.first_name} ${member.last_name}
+                        </a>
+                    </td>
+                    <td class="px-6 py-4 text-neutral-700">${member.access_count}</td>
+                    <td class="px-6 py-4 text-neutral-700">${member.last_seen ?? "-"}</td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                            <a href="/api/admin/user/${member.id}/export" class="text-sm text-neutral-600 hover:text-neutral-800 flex items-center gap-1">
+                                Excel
+                            </a>
+                            <button onclick="deleteUser(${member.id})" class="text-sm text-red-600 hover:text-red-700 flex items-center gap-1">
+                                Obriši
+                            </button>
+                        </div>
+                    </td>
+                `;
 
-        row.innerHTML = `
-            <td>
-                <a href="/admin/user/${worker.id}">
-                    ${worker.first_name} ${worker.last_name}
-                </a>
-            </td>
-            <td>${worker.access_count}</td>
-            <td>${worker.last_seen ?? "-"}</td>
-            <td>
-                <a href="/api/admin/user/${worker.id}/export">Excel</a>
-                <button onclick="deleteUser(${worker.id})">Obriši</button>
-            </td>
-        `;
+                tbody.appendChild(row);
+            });
 
-        tbody.appendChild(row);
-    });
-}
-
-async function deleteUser(userId) {
-    if (!confirm("Jeste li sigurni da želite obrisati ovog korisnika?")) return;
-
-    try {
-        const res = await fetch(`/api/admin/user/${userId}/delete`, { method: "POST" });
-        const data = await res.json();
-        if (data.success) {
-            alert("Korisnik obrisan!");
-            loadWorkers(); 
-        } else {
-            alert("Greška: " + data.error);
+        } catch (err) {
+            console.error("Greška pri učitavanju korisnika:", err);
+            const tbody = document.getElementById("membersTableBody");
+            tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-8 text-center text-red-500">Greška pri učitavanju korisnika</td></tr>';
         }
-    } catch (err) {
-        alert("Greška pri brisanju korisnika.");
-        console.error(err);
     }
-}
 
-function sortTable(n) {
-    const table = document.getElementById("workersTable");
-    const tbody = table.tBodies[0];
-    const rows = Array.from(tbody.rows);
+    function deleteUser(userId) {
+        userToDelete = userId;
+        document.getElementById('deleteModal').classList.remove('hidden');
+    }
 
-    let dir = table.getAttribute("data-sort-dir") || "asc";
-    let newDir = dir === "asc" ? "desc" : "asc";
-    table.setAttribute("data-sort-dir", newDir);
+    function closeDeleteModal() {
+        userToDelete = null;
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
 
-    rows.sort((rowA, rowB) => {
-        let a = rowA.cells[n].innerText.trim();
-        let b = rowB.cells[n].innerText.trim();
+    async function confirmDelete() {
+        if (!userToDelete) return;
 
-        if (n === 1) { 
-            a = parseInt(a) || 0;
-            b = parseInt(b) || 0;
-        } else if (n === 2) { 
-            a = new Date(a) || new Date(0);
-            b = new Date(b) || new Date(0);
-        } else { 
-            a = a.toLowerCase();
-            b = b.toLowerCase();
+        try {
+            const res = await fetch(`/api/admin/user/${userToDelete}/delete`, { method: "POST" });
+            const data = await res.json();
+            if (data.success) {
+                closeDeleteModal();
+                loadMembers();
+            } else {
+                alert("Greška: " + data.error);
+            }
+        } catch (err) {
+            alert("Greška pri brisanju korisnika.");
+            console.error(err);
         }
-
-        if (a > b) return newDir === "asc" ? 1 : -1;
-        if (a < b) return newDir === "asc" ? -1 : 1;
-        return 0;
-    });
-
-    rows.forEach(row => tbody.appendChild(row));
-}
-
-
-function filterTable() {
-    const input = document.getElementById("searchInput");
-    const filter = input.value.toLowerCase();
-    const table = document.getElementById("workersTable");
-    const trs = table.tBodies[0].rows;
-
-    for (let i = 0; i < trs.length; i++) {
-        const td = trs[i].cells[0];
-        trs[i].style.display = td.textContent.toLowerCase().includes(filter) ? "" : "none";
     }
-}
 
-loadWorkers();
+    function sortTable(n) {
+        const table = document.getElementById("membersTable");
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+
+        let dir = table.getAttribute("data-sort-dir") || "asc";
+        let newDir = dir === "asc" ? "desc" : "asc";
+        table.setAttribute("data-sort-dir", newDir);
+
+        rows.sort((rowA, rowB) => {
+            let a = rowA.cells[n].innerText.trim();
+            let b = rowB.cells[n].innerText.trim();
+
+            if (n === 1) {
+                a = parseInt(a) || 0;
+                b = parseInt(b) || 0;
+            } else if (n === 2) {
+                a = new Date(a) || new Date(0);
+                b = new Date(b) || new Date(0);
+            } else {
+                a = a.toLowerCase();
+                b = b.toLowerCase();
+            }
+
+            return (a > b ? 1 : a < b ? -1 : 0) * (newDir === "asc" ? 1 : -1);
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    function filterTable() {
+        const input = document.getElementById("searchInput");
+        const filter = input.value.toLowerCase();
+        const tbody = document.getElementById("membersTableBody");
+        const trs = tbody.rows;
+
+        for (let i = 0; i < trs.length; i++) {
+            const td = trs[i].cells[0];
+            trs[i].style.display = td && td.textContent.toLowerCase().includes(filter) ? "" : "none";
+        }
+    }
+
+    loadMembers();
 </script>
-
 </body>
 </html>
