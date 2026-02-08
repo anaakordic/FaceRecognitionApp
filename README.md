@@ -14,6 +14,9 @@ Technologies:
 
 Setup:
 
+This project requires **Python 3.10**.
+
+
 python -m venv venv
 
 venv\Scripts\activate
