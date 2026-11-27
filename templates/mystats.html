@@ -3,7 +3,7 @@
  <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Moj profil</title>
+  <title>My Profile</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet">
   <style>
@@ -23,7 +23,7 @@
             <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M15 18l-6-6 6-6" />
             </svg>
-            <span id="profile-title" class="text-lg font-semibold text-neutral-700">Moj profil</span>
+            <span id="profile-title" class="text-lg font-semibold text-neutral-700">My Profile</span>
         </div>
         <a href="/logout" class="text-neutral-500 hover:text-neutral-700">
             <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -50,18 +50,18 @@
        </div>
       </div>
       <div class="border-t border-neutral-200 pt-4">
-       <div class="flex items-center justify-between mb-4"><span class="text-neutral-600">Ukupan broj pristupa</span> <span id="access-count" class="text-2xl font-semibold text-neutral-800">-</span>
+       <div class="flex items-center justify-between mb-4"><span class="text-neutral-600">Total Access Count</span> <span id="access-count" class="text-2xl font-semibold text-neutral-800">-</span>
        </div><button id="edit-profile-btn" class="w-full bg-neutral-800 text-white py-2 px-4 rounded-lg font-medium hover:bg-neutral-700 transition-colors flex items-center justify-center gap-2 text-sm">
     <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /> <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-        </svg> Uredi profil </button>
+        </svg> Edit Profile </button>
       </div>
      </div>
      
      <div class="bg-white rounded-lg border border-neutral-200 p-6">
-      <h3 class="text-lg font-semibold text-neutral-800 mb-4">Povijest pristupa</h3>
+      <h3 class="text-lg font-semibold text-neutral-800 mb-4">Access History</h3>
       <div id="access-list" class="space-y-2 max-h-80 overflow-y-auto">
         
-       <p class="text-neutral-400 text-center py-4">Učitavam... </p>
+       <p class="text-neutral-400 text-center py-4">Loading... </p>
       </div>
      </div>
     </div>
@@ -84,7 +84,7 @@
         document.getElementById("access-count").innerText = stats.access_count;
 
         document.getElementById("last-seen").innerText = 
-            `Zadnji pristup: ${stats.last_seen ?? "-"}`;
+            `Last Access: ${stats.last_seen ?? "-"}`;
 
         const historyRes = await fetch("/api/mystats/details");
         const historyData = await historyRes.json();
@@ -93,7 +93,7 @@
         list.innerHTML = "";
 
         if (historyData.history.length === 0) {
-            list.innerHTML = '<p class="text-neutral-400 text-center py-4">Nema zabilježenih pristupa</p>';
+            list.innerHTML = '<p class="text-neutral-400 text-center py-4">No access records found.</p>';
         } else {
             historyData.history.forEach(ts => {
                 const div = document.createElement("div");

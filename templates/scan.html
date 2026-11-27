@@ -3,7 +3,7 @@
  <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Skeniranje lica</title>
+  <title>Face Scanning</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet">
   <style>
@@ -20,7 +20,7 @@
    <header class="border-b border-neutral-200 bg-white px-6 py-4">
     <div class="flex items-center gap-3"><button onclick="location.href='/'" class="text-neutral-500 hover:text-neutral-700">
       <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" />
-      </svg></button> <span class="text-lg font-semibold text-neutral-700">Skeniranje lica</span>
+      </svg></button> <span class="text-lg font-semibold text-neutral-700">Face Scanning</span>
     </div>
    </header>
    
@@ -39,11 +39,11 @@
       </div>
      </div>
      
-     <p class="text-center text-neutral-500 mb-6">Postavite lice unutar okvira</p>
+     <p class="text-center text-neutral-500 mb-6">Position your face within the frame.</p>
      
      <button onclick="scan()" class="w-full bg-neutral-800 text-white py-3 px-6 rounded-lg font-medium hover:bg-neutral-700 transition-colors flex items-center justify-center gap-2">
       <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2" /> <path d="M17 3h2a2 2 0 012 2v2" /> <path d="M21 17v2a2 2 0 01-2 2h-2" /> <path d="M7 21H5a2 2 0 01-2-2v-2" /> <circle cx="12" cy="12" r="4" />
-      </svg> Skeniraj lice </button> 
+      </svg> Scan Face </button> 
       
      <p id="status" class="mt-4 text-center text-neutral-600"></p>
     </div>
@@ -55,7 +55,7 @@
 
         navigator.mediaDevices.getUserMedia({ video: true })
             .then(stream => { video.srcObject = stream; })
-            .catch(err => { status.innerText = "Ne mogu pristupiti kameri"; });
+            .catch(err => { status.innerText = "Cannot access the camera"; });
 
         function scan() {
             const canvas = document.getElementById('canvas');
@@ -64,7 +64,7 @@
 
             const imageData = canvas.toDataURL("image/jpeg");
 
-            status.innerText = "Obrada...";
+            status.innerText = "Processing...";
 
             fetch("/api/scan_face", {
                 method: "POST",
@@ -80,7 +80,7 @@
                 window.location.href = d.redirect;
             })
             .catch(err => {
-                status.innerText = "Greška kod slanja slike";
+                status.innerText = "Error occurred while sending the image";
             });
         }
     </script>

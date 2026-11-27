@@ -21,7 +21,7 @@
    <header class="border-b border-neutral-200 bg-white px-6 py-4">
     <div class="flex items-center gap-3">
      <svg width="28" height="28" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-neutral-600"><circle cx="12" cy="8" r="4" /> <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
-     </svg><span class="text-lg font-semibold text-neutral-700">Evidencija korisnika</span>
+     </svg><span class="text-lg font-semibold text-neutral-700">User Attendance Records</span>
     </div>
    </header>
    
@@ -29,16 +29,16 @@
     <div class="text-center max-w-md">
      <div class="mb-8">
       <div class="w-40 h-40 mx-auto mb-6 bg-neutral-200 rounded-full flex items-center justify-center"> 
-        <img src="{{ url_for('static', filename='face-recognition.jpg') }}" alt="Prepoznavanje lica" 
+        <img src="{{ url_for('static', filename='face-recognition.jpg') }}" alt="Face Recognition" 
         class="w-30 h-30 object-cover rounded-full " /> </div>
-      <h1 class="text-2xl font-semibold text-neutral-800 mb-2">Sustav prepoznavanja korisnika</h1>
-      <p class="text-neutral-500">Prijavite se skeniranjem lica</p>
-     </div><button onclick="location.href='/scan'" class="w-full bg-neutral-800 text-white py-3 px-6 rounded-lg font-medium hover:bg-neutral-700 transition-colors"> Prijava / Registracija </button>
+      <h1 class="text-2xl font-semibold text-neutral-800 mb-2">User Attendance System</h1>
+      <p class="text-neutral-500">Sign in by scanning your face.</p>
+     </div><button onclick="location.href='/scan'" class="w-full bg-neutral-800 text-white py-3 px-6 rounded-lg font-medium hover:bg-neutral-700 transition-colors"> Sign In / Register </button>
     </div>
    </main>
 
    <footer class="border-t border-neutral-200 bg-white px-6 py-3 text-center">
-    <p class="text-sm text-neutral-400">Face Recognition App • Evidencija pristupa</p>
+    <p class="text-sm text-neutral-400">Face Recognition App • User Attendance Evidence</p>
    </footer>
   </div>
 </html>

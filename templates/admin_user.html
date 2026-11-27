@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pristupi korisnika</title>
+  <title>User Attendance Records</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
   <style>
@@ -28,7 +28,7 @@
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
-        <span class="text-lg font-semibold text-neutral-700">Pristupi korisnika</span>
+        <span class="text-lg font-semibold text-neutral-700">User Attendance Records</span>
       </div>
     </header>
     <main class="flex-1 overflow-auto px-6 py-8">
@@ -52,7 +52,7 @@
         </div>
         <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
           <div class="px-6 py-4 border-b border-neutral-200">
-            <h3 class="text-lg font-semibold text-neutral-800">Povijest pristupa</h3>
+            <h3 class="text-lg font-semibold text-neutral-800">Records history</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full">
@@ -64,14 +64,14 @@
                         class="text-neutral-400">
                         <circle cx="12" cy="12" r="10" />
                         <polyline points="12 6 12 12 16 14" />
-                      </svg> Vrijeme pristupa
+                      </svg> Access time
                     </div>
                   </th>
                 </tr>
               </thead>
               <tbody id="logTable" class="divide-y divide-neutral-200">
                 <tr>
-                  <td class="px-6 py-8 text-center text-neutral-400">Učitavam... </td>
+                  <td class="px-6 py-8 text-center text-neutral-400">Loading... </td>
                 </tr>
               </tbody>
             </table>
@@ -91,7 +91,7 @@
 
         if (!Array.isArray(data) || data.length === 0) {
           tbody.innerHTML =
-            '<tr><td class="px-6 py-8 text-center text-neutral-400">Nema zabilježenih pristupa</td></tr>';
+            '<tr><td class="px-6 py-8 text-center text-neutral-400">No attendance records found</td></tr>';
         } else {
           data.forEach(ts => {
             const tr = document.createElement("tr");
@@ -110,12 +110,12 @@
         }
 
         document.getElementById("accessCount").textContent =
-          `Ukupno pristupa: ${Array.isArray(data) ? data.length : 0}`;
+          `Total accesses: ${Array.isArray(data) ? data.length : 0}`;
 
       } catch (err) {
         console.error(err);
         document.getElementById("logTable").innerHTML =
-          '<tr><td class="px-6 py-8 text-center text-red-500">Greška pri učitavanju pristupa</td></tr>';
+          '<tr><td class="px-6 py-8 text-center text-red-500">Error loading access records</td></tr>';
       }
     }
 
