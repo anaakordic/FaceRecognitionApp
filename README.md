@@ -106,6 +106,3 @@ Open in browser: http://127.0.0.1:5000
 The database (`employees.db`) and the `admin` / `user` roles are created automatically on first start, so no separate initialisation step is needed. The first run also downloads the pretrained model weights, which needs an internet connection.
  
 Webcam access in the browser works on `localhost`. Other machines on the network would need HTTPS.
-
- 
-Webcam access in the browser works on `localhost`. Other machines on the network would need HTTPS.
